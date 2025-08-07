@@ -1,0 +1,168 @@
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+body {
+  background: linear-gradient(to bottom, #1e3c72, #2a5298);
+  color: white;
+  font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  min-height: 100vh;
+  padding: 20px;
+}
+
+h1 {
+  margin-bottom: 20px;
+  font-size: 28px;
+}
+
+input {
+  padding: 12px;
+  font-size: 16px;
+  width: 80%;
+  max-width: 300px;
+  border: none;
+  border-radius: 12px;
+  margin-bottom: 15px;
+  outline: none;
+}
+
+button {
+  padding: 10px 20px;
+  font-size: 16px;
+  background-color: rgba(255, 255, 255, 0.2);
+  border: 1px solid white;
+  color: white;
+  border-radius: 10px;
+  cursor: pointer;
+  transition: background 0.3s ease;
+}
+
+button:hover {
+  background-color: rgba(255, 255, 255, 0.4);
+}
+
+#result {
+  margin-top: 30px;
+  background: rgba(255, 255, 255, 0.1);
+  padding: 20px;
+  border-radius: 16px;
+  width: 90%;
+  max-width: 350px;
+  text-align: center;
+  backdrop-filter: blur(10px);
+}
+
+#result h2 {
+  font-size: 24px;
+  margin-bottom: 10px;
+}
+
+#result p {
+  font-size: 18px;
+  margin: 6px 0;
+}
+
+body.sunny {
+  background: linear-gradient(to bottom, #4facfe, #00f2fe);
+}
+
+body.cloudy {
+  background: linear-gradient(to bottom, #757f9a, #d7dde8);
+  color: #333;
+}
+
+body.rainy {
+  background: linear-gradient(to bottom, #0f2027, #203a43, #2c5364);
+}
+
+body.night {
+  background: linear-gradient(to bottom, #0f2027, #203a43);
+}
+
+button {
+  padding: 12px 24px;
+  font-weight: 600;
+  box-shadow: 0 4px 15px rgba(255,255,255,0.3);
+  transition: all 0.3s ease;
+}
+
+button:hover {
+  background-color: #fff;
+  color: #1e3c72;
+  box-shadow: 0 6px 20px rgba(255,255,255,0.6);
+}
+
+input {
+  transition: box-shadow 0.3s ease;
+}
+
+input:focus {
+  box-shadow: 0 0 10px #4facfe;
+}
+
+#container {
+  display: flex;
+  gap: 20px;
+  justify-content: center;
+  margin-top: 20px;
+  width: 100%;
+}
+
+#result, #hourlyTemps {
+  background: #fff;
+  padding: 15px;
+  border-radius: 12px;
+  box-shadow: 0 0 8px rgba(0,0,0,0.1);
+  width: 300px;
+  max-width: 90vw;
+}
+
+#hourlyTemps ul {
+  list-style: none;
+  padding: 0;
+}
+
+#hourlyTemps li {
+  margin-bottom: 8px;
+  font-weight: 600;
+}
+
+#dailyForecast {
+  display: flex;
+  gap: 12px;
+  margin-top: 20px;
+  flex-wrap: wrap; /* Ekran daralınca alt satıra geçer */
+  justify-content: center;
+}
+
+#dailyForecast ul {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+  justify-content: center;
+}
+
+#dailyForecast li {
+  background-color: #f0f4f8;
+  border-radius: 8px;
+  padding: 12px 18px;
+  min-width: 120px;
+  box-shadow: 0 2px 6px rgba(0,0,0,0.1);
+  font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+  color: #333;
+  text-align: center;
+  transition: background-color 0.3s ease;
+  cursor: default;
+}
+
+#dailyForecast li:hover {
+  background-color: #d0e7ff;
+}
