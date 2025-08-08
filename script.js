@@ -1,31 +1,36 @@
-// 5 günlük tahmin verisini gruplandıran fonksiyon
-async function get10DayForecast(city, apiKey) {
-  const forecastUrl = `https://api.openweathermap.org/data/2.5/forecast?q=${encodeURIComponent(city)}&appid=${apiKey}&units=metric&lang=tr`;
-  const response = await fetch(forecastUrl);
-  if (!response.ok) throw new Error('Tahmin verisi alınamadı');
-  const forecastData = await response.json();
-
+// Tahmin verisini gruplandıran fonksiyon artık sadece forecastData parametresi alıyor
+function groupForecastByDay(forecastData) {
   const dailyTemps = {};
 
   forecastData.list.forEach(item => {
     const date = new Date(item.dt * 1000);
-    const day = date.toLocaleDateString('tr-TR', {weekday: 'short', day: 'numeric', month: 'numeric'});
+    const dayKey = date.toISOString().split('T')[0]; // yyyy-mm-dd formatı
 
-    if (!dailyTemps[day]) {
-      dailyTemps[day] = { sum: 0, count: 0, min: item.main.temp_min, max: item.main.temp_max };
+    if (!dailyTemps[dayKey]) {
+      dailyTemps[dayKey] = { 
+        date, 
+        sum: 0, 
+        count: 0, 
+        min: item.main.temp_min, 
+        max: item.main.temp_max 
+      };
     }
-    dailyTemps[day].sum += item.main.temp;
-    dailyTemps[day].count += 1;
-    dailyTemps[day].min = Math.min(dailyTemps[day].min, item.main.temp_min);
-    dailyTemps[day].max = Math.max(dailyTemps[day].max, item.main.temp_max);
+    dailyTemps[dayKey].sum += item.main.temp;
+    dailyTemps[dayKey].count += 1;
+    dailyTemps[dayKey].min = Math.min(dailyTemps[dayKey].min, item.main.temp_min);
+    dailyTemps[dayKey].max = Math.max(dailyTemps[dayKey].max, item.main.temp_max);
   });
 
-  return Object.entries(dailyTemps).map(([day, val]) => ({
-    day,
-    avg: (val.sum / val.count).toFixed(1),
-    min: val.min.toFixed(1),
-    max: val.max.toFixed(1)
-  }));
+  const dailyArray = Object.values(dailyTemps)
+    .sort((a, b) => a.date - b.date)
+    .map(day => ({
+      day: day.date.toLocaleDateString('tr-TR', {weekday: 'short', day: 'numeric', month: 'numeric'}),
+      avg: (day.sum / day.count).toFixed(1),
+      min: day.min.toFixed(1),
+      max: day.max.toFixed(1)
+    }));
+
+  return dailyArray;
 }
 
 // Hava durumu ve tahminleri getiren ana fonksiyon
@@ -46,13 +51,13 @@ async function getWeather() {
     if (!weatherResp.ok) throw new Error('Şehir bulunamadı');
     const data = await weatherResp.json();
 
-    // Saatlik tahmin
+    // Saatlik tahmin verisi
     const forecastResp = await fetch(forecastUrl);
     if (!forecastResp.ok) throw new Error('Tahmin verisi alınamadı');
     const forecastData = await forecastResp.json();
 
-    // 5 günlük tahmin
-    const dailyForecast = await get10DayForecast(city, apiKey);
+    // 5 günlük tahmin için grupla (API tekrar çağrılmıyor)
+    const dailyForecast = groupForecastByDay(forecastData);
 
     // Ana veriler
     const temp = data.main.temp.toFixed(1);
@@ -83,7 +88,7 @@ async function getWeather() {
       document.body.classList.add('night');
     }
 
-    // Saatlik sıcaklık verilerini al (ilk 8 kayıt, yani yaklaşık 24 saat)
+    // Saatlik sıcaklık verilerini al (ilk 8 kayıt)
     const hourlyTemps = forecastData.list.slice(0, 8).map(item => {
       const time = new Date(item.dt * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'});
       const temperature = item.main.temp.toFixed(1);
@@ -126,7 +131,7 @@ async function getWeather() {
   }
 }
 
-// Buton ve input event listenerları
+// Event listenerlar
 document.getElementById('getWeatherBtn').addEventListener('click', getWeather);
 document.getElementById('cityInput').addEventListener('keypress', function(e) {
   if (e.key === 'Enter') getWeather();
