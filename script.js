@@ -1,4 +1,4 @@
-// Tahmin verisini gruplandıran fonksiyon artık sadece forecastData parametresi alıyor
+// Tahmin verisini gün bazında gruplayan fonksiyon
 function groupForecastByDay(forecastData) {
   const dailyTemps = {};
 
@@ -15,13 +15,17 @@ function groupForecastByDay(forecastData) {
         max: item.main.temp_max 
       };
     }
+
+    
+
     dailyTemps[dayKey].sum += item.main.temp;
     dailyTemps[dayKey].count += 1;
     dailyTemps[dayKey].min = Math.min(dailyTemps[dayKey].min, item.main.temp_min);
     dailyTemps[dayKey].max = Math.max(dailyTemps[dayKey].max, item.main.temp_max);
   });
 
-  const dailyArray = Object.values(dailyTemps)
+  // Tarihe göre sıralayıp, yerel tarih formatında göster
+  return Object.values(dailyTemps)
     .sort((a, b) => a.date - b.date)
     .map(day => ({
       day: day.date.toLocaleDateString('tr-TR', {weekday: 'short', day: 'numeric', month: 'numeric'}),
@@ -29,17 +33,48 @@ function groupForecastByDay(forecastData) {
       min: day.min.toFixed(1),
       max: day.max.toFixed(1)
     }));
-
-  return dailyArray;
 }
 
-// Hava durumu ve tahminleri getiren ana fonksiyon
+// Yükleniyor mesajını göster/gizle
+function showLoading(isLoading) {
+  const loadingEl = document.getElementById('loading');
+  if (loadingEl) loadingEl.style.display = isLoading ? 'block' : 'none';
+}
+
+// Hata mesajını göster
+function showError(msg) {
+  const errorEl = document.getElementById('error');
+  if (errorEl) {
+    errorEl.textContent = msg;
+    errorEl.style.display = 'block';
+  }
+}
+
+// Mesaj ve sonuçları temizle
+function clearMessages() {
+  const errorEl = document.getElementById('error');
+  if (errorEl) errorEl.style.display = 'none';
+
+  const resultEl = document.getElementById('result');
+  if (resultEl) resultEl.innerHTML = '';
+
+  const hourlyEl = document.getElementById('hourlyTemps');
+  if (hourlyEl) hourlyEl.innerHTML = '';
+
+  const dailyEl = document.getElementById('dailyForecast');
+  if (dailyEl) dailyEl.innerHTML = '';
+}
+
+// Ana fonksiyon: Hava durumu verisini getirir ve sayfaya işler
 async function getWeather() {
   const city = document.getElementById('cityInput').value.trim();
   if (!city) {
-    alert('Lütfen bir şehir adı girin');
+    showError('Lütfen bir şehir adı girin');
     return;
   }
+
+  showLoading(true);
+  clearMessages();
 
   const apiKey = 'REMOVED';
   const weatherUrl = `https://api.openweathermap.org/data/2.5/weather?q=${encodeURIComponent(city)}&appid=${apiKey}&units=metric&lang=tr`;
@@ -51,12 +86,11 @@ async function getWeather() {
     if (!weatherResp.ok) throw new Error('Şehir bulunamadı');
     const data = await weatherResp.json();
 
-    // Saatlik tahmin verisi
+    // 5 günlük tahmin verisi
     const forecastResp = await fetch(forecastUrl);
     if (!forecastResp.ok) throw new Error('Tahmin verisi alınamadı');
     const forecastData = await forecastResp.json();
 
-    // 5 günlük tahmin için grupla (API tekrar çağrılmıyor)
     const dailyForecast = groupForecastByDay(forecastData);
 
     // Ana veriler
@@ -77,39 +111,45 @@ async function getWeather() {
     const weatherMain = data.weather[0].main.toLowerCase();
 
     // Arka plan ayarla
-    document.body.className = '';
-    if (weatherMain.includes('clear')) {
-      document.body.classList.add('sunny');
-    } else if (weatherMain.includes('cloud')) {
-      document.body.classList.add('cloudy');
-    } else if (weatherMain.includes('rain') || weatherMain.includes('drizzle')) {
-      document.body.classList.add('rainy');
-    } else if ((new Date()).getHours() > 18 || (new Date()).getHours() < 6) {
-      document.body.classList.add('night');
-    }
+  // Arka plan ayarla
+const tempNum = parseFloat(temp);
 
-    // Saatlik sıcaklık verilerini al (ilk 8 kayıt)
+document.body.className = '';
+if (weatherMain.includes('cloud') && tempNum > 30) {
+  document.body.classList.add('cloudy-warm');
+} else if (weatherMain.includes('clear')) {
+  document.body.classList.add('sunny');
+} else if (weatherMain.includes('cloud')) {
+  document.body.classList.add('cloudy');
+} else if (weatherMain.includes('rain') || weatherMain.includes('drizzle')) {
+  document.body.classList.add('rainy');
+} else if ((new Date()).getHours() > 18 || (new Date()).getHours() < 6) {
+  document.body.classList.add('night');
+}
+
+
+    // Saatlik sıcaklıklar (ilk 8 kayıt, ~24 saat)
     const hourlyTemps = forecastData.list.slice(0, 8).map(item => {
       const time = new Date(item.dt * 1000).toLocaleTimeString('tr-TR', {hour: '2-digit', minute: '2-digit'});
       const temperature = item.main.temp.toFixed(1);
       return { time, temperature };
     });
 
-    // Saatlik sıcaklıkları HTML olarak hazırla
+    // Saatlik sıcaklık HTML hazırla
     let hourlyHtml = '<h3>Gün İçindeki Sıcaklıklar (3 saat aralıklarla)</h3><ul>';
     hourlyTemps.forEach(ht => {
       hourlyHtml += `<li><strong>${ht.time}</strong>: ${ht.temperature} °C</li>`;
     });
     hourlyHtml += '</ul>';
 
-    // 5 günlük tahmini HTML hazırla
+    // Günlük tahmin HTML hazırla
     let dailyHtml = '<h3>5 Günlük Tahmin</h3><ul>';
     dailyForecast.forEach(day => {
       dailyHtml += `<li><strong>${day.day}</strong>: Ortalama: ${day.avg} °C, Min: ${day.min} °C, Max: ${day.max} °C</li>`;
     });
     dailyHtml += '</ul>';
 
-    // Sonuçları ayrı kutulara koy
+    // Sonuçları sayfaya yaz
     document.getElementById('result').innerHTML = `
       <h2>${cityName.toUpperCase()}</h2>
       <img src="${iconUrl}" alt="${description}" />
@@ -124,10 +164,11 @@ async function getWeather() {
     document.getElementById('hourlyTemps').innerHTML = hourlyHtml;
     document.getElementById('dailyForecast').innerHTML = dailyHtml;
 
+    showLoading(false);
+
   } catch (error) {
-    document.getElementById('result').innerHTML = `<p style="color:red;">${error.message}</p>`;
-    document.getElementById('hourlyTemps').innerHTML = '';
-    document.getElementById('dailyForecast').innerHTML = '';
+    showLoading(false);
+    showError(error.message);
   }
 }
 

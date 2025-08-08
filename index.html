@@ -9,14 +9,21 @@
 <body>
 
   <h1>🌤 Hava Durumu</h1>
-  <input type="text" id="cityInput" placeholder="Şehir adı girin" />
-  <button id="getWeatherBtn">Görüntüle</button>
+  <input id="cityInput" type="text" placeholder="Şehir adı girin" />
+  <button id="getWeatherBtn">Getir</button>
+
+
+
+<div id="loading" style="display:none;">Yükleniyor...</div>
+<div id="error" style="display:none; color:red; margin-top:10px;"></div>
 
 <div id="container">
 <div id="result"></div>
 <div id="hourlyTemps"></div>
 <div id="dailyForecast"></div>
 </div>
+
+
 
 </div>
 
